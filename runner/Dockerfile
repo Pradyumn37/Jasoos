@@ -1,4 +1,4 @@
-FROM openjdk:17-slim
+FROM eclipse-temurin:17-jdk-jammy
 
 # Install Python, pip, g++, and dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \

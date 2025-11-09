@@ -142,10 +142,10 @@ public class SubmissionService {
             sr.setStderr(tr.getStderr());
             sr.setExecTimeMs(tr.getExecTimeMs());
             sr.setMemoryKb(tr.getMemoryKb());
-            sr.setInputData(currentTestCase.getInputData());  // ✅ ADD THIS LINE
+            sr.setInputData(currentTestCase.getInputData());
             sr.setExpectedOutput(currentTestCase.getExpectedOutput());
 
-            // ✅ Backend decides result
+            // ✅ Decide result for each test case
             if ("TLE".equals(tr.getStatus())) {
                 sr.setStatus("TLE");
             } else if ("COMPILE_ERROR".equals(dto.getStatus())) {
@@ -153,7 +153,7 @@ public class SubmissionService {
             } else if ("FAILED".equals(dto.getStatus())) {
                 sr.setStatus("RTE");
             } else {
-                // Compare output with DB
+                // Compare output
                 String expected = currentTestCase.getExpectedOutput().trim();
                 String actual = (tr.getStdout() != null ? tr.getStdout().trim() : "");
                 sr.setStatus(expected.equals(actual) ? "AC" : "WA");
@@ -161,15 +161,21 @@ public class SubmissionService {
 
             resultsToSave.add(sr);
         }
+
         submissionResultRepository.saveAll(resultsToSave);
 
-        // ---- Calculate Score ----
-        long passedCount = resultsToSave.stream().filter(r -> "AC".equals(r.getStatus())).count();
+        // ---- Calculate Score (Full marks if all AC, else 0) ----
+        Question question = questionRepository.findById(submission.getQuestionId())
+                .orElseThrow(() -> new EntityNotFoundException("Question not found with id: " + submission.getQuestionId()));
+
         long totalCount = testCaseRepository.countByQuestionId(submission.getQuestionId());
-        int score = (totalCount > 0) ? (int) ((double) passedCount / totalCount * 100) : 0;
-        submission.setScore(score);
+        long passedCount = resultsToSave.stream().filter(r -> "AC".equals(r.getStatus())).count();
+
+        int finalScore = (passedCount == totalCount) ? question.getMarks() : 0;
+        submission.setScore(finalScore);
 
         submissionRepository.save(submission);
     }
+
 
 }

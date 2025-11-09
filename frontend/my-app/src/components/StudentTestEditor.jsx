@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import axios from "axios";
 import { useAuth } from '../contexts/AuthContext';
 import { Editor } from '@monaco-editor/react';
 import { 
@@ -678,6 +679,28 @@ const StudentTestEditor = () => {
     }
   }, [code, test?.id, currentQuestionIndex]);
 
+  // 🔹 Backend Auto-Save (Sync draft code to backend)
+  useEffect(() => {
+    if (!student?.id || !test?.questions || !test.questions[currentQuestionIndex]) return;
+
+    const questionId = test.questions[currentQuestionIndex].id;
+    const debounceTimer = setTimeout(async () => {
+      try {
+        await axios.post("http://localhost:8081/api/code/save-draft", {
+          studentId: student.id,
+          questionId: questionId,
+          language: selectedLanguage,
+          source: code
+        });
+        console.log("✅ Draft synced to backend");
+      } catch (err) {
+        console.warn("⚠️ Failed to save draft:", err.message);
+      }
+    }, 2000); // Save 2 seconds after typing stops
+
+    return () => clearTimeout(debounceTimer);
+  }, [code, student?.id, currentQuestionIndex, selectedLanguage, test]);
+
   const formatTime = (seconds) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
@@ -900,8 +923,27 @@ const StudentTestEditor = () => {
     const language = question.language || 'python';
     setSelectedLanguage(language);
 
-    const savedCode = localStorage.getItem(`test-${test.id}-q${index}`);
-    setCode(savedCode || getDefaultCode(language));
+    // 🔹 Fetch last saved draft from backend
+    axios.get("http://localhost:8081/api/code/get-draft", {
+      params: {
+        studentId: student.id,
+        questionId: question.id,
+        language: language
+      }
+    })
+    .then(res => {
+      if (res.data?.source) {
+        console.log("✅ Loaded draft from backend");
+        setCode(res.data.source);
+      } else {
+        const savedCode = localStorage.getItem(`test-${test.id}-q${index}`);
+        setCode(savedCode || getDefaultCode(language));
+      }
+    })
+    .catch(() => {
+      const savedCode = localStorage.getItem(`test-${test.id}-q${index}`);
+      setCode(savedCode || getDefaultCode(language));
+    });
 
     const formattedTestCases = question.testCases?.map((tc, i) => ({
       id: i + 1,
