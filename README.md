@@ -352,7 +352,7 @@ SPRING_DATASOURCE_URL=
 
 # 👨‍💻 Author
 
-**Pragun Singh**
+**Pradyumn Rawat**
 
 B.Tech Computer Science Engineering
 
@@ -360,11 +360,9 @@ Jaypee Institute of Information Technology
 
 GitHub
 
-https://github.com/pragun3669
+https://github.com/pradyumn37
 
-LinkedIn
 
-https://www.linkedin.com/in/pragun18
 
 ---
 
